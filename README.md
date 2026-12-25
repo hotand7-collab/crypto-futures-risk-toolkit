@@ -7,7 +7,7 @@
 
 [![tests](https://github.com/hotand7-collab/crypto-futures-risk-toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/hotand7-collab/crypto-futures-risk-toolkit/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB.svg?logo=python&logoColor=white)](pyproject.toml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](pyproject.toml)
 [![dependencies: 0](https://img.shields.io/badge/dependencies-0-10b981.svg)](pyproject.toml)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
 
@@ -28,8 +28,8 @@ No API keys, no network calls, no telemetry.
 | **Funding fee** | What does a funding rate cost per interval, per day, per month and per year? | `funding_fee()` | `risk-toolkit funding` | yes |
 | **Position size** | Given balance, risk % and stop-loss: exact quantity, notional value and leverage? | `position_size()` | `risk-toolkit size` | yes |
 
-- **Python 3.9+** — standard library only, zero dependencies.
-- **60 unit tests** (unittest, also runs under pytest) on Python 3.9 – 3.13 in GitHub Actions.
+- **Python 3.10+** — standard library only, zero dependencies.
+- **60 unit tests** (unittest, also runs under pytest) on Python 3.10 – 3.13 in GitHub Actions.
 - **`web/index.html`** — one self-contained file, no build step, works offline, mobile-first.
 - **MIT licensed** — use it, fork it, ship it.
 
@@ -256,7 +256,7 @@ OK
 | `tests/test_cli.py` | CLI output and error handling for all three commands, `python -m risk_toolkit` entry point |
 | `tests/test_web_standalone.py` | the HTML stays single-file with no external assets, and keeps the same formulas |
 
-GitHub Actions runs the suite on Python 3.9, 3.10, 3.11, 3.12 and 3.13 on every push and pull request.
+GitHub Actions runs the suite on Python 3.10, 3.11, 3.12 and 3.13 on every push and pull request.
 
 ---
 
