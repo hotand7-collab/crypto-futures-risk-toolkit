@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto Futures Risk Toolkit — Liquidation, Funding &amp; Position Size Calculators</title>
+<meta name="description" content="Free, open-source crypto futures calculators: liquidation price, funding fee and risk-based position size. Runs entirely in your browser — no data leaves your device.">
+<meta name="color-scheme" content="dark">
+<style>
+  :root {
+    --bg-0: #06101b;
+    --bg-1: #0a1a2a;
+    --bg-2: #0d2a3f;
+    --card: rgba(12, 32, 50, 0.78);
+    --line: rgba(56, 189, 248, 0.22);
+    --line-strong: rgba(56, 189, 248, 0.45);
+    --cyan: #22d3ee;
+    --cyan-bright: #67e8f9;
+    --ice: #7dd3fc;
+    --emerald: #10b981;
+    --emerald-bright: #34d399;
+    --amber: #f59e0b;
+    --red: #f87171;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --radius: 16px;
+    --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Liberation Sans", "Noto Sans", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(1100px 600px at 85% -10%, rgba(34, 211, 238, 0.14), transparent 60%),
+      radial-gradient(900px 500px at -10% 105%, rgba(16, 185, 129, 0.10), transparent 60%),
+      linear-gradient(180deg, var(--bg-0), var(--bg-1) 55%, var(--bg-0));
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 28px 20px 56px; }
+
+  /* ── Header ─────────────────────────────────────────────── */
+  .topline {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan);
+    font-weight: 700;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald-bright); box-shadow: 0 0 12px var(--emerald); }
+  .topline .sep { color: var(--dim); }
+  h1 {
+    margin: 14px 0 8px;
+    font-size: clamp(30px, 5vw, 48px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+  }
+  h1 span { color: var(--cyan-bright); }
+  .lede { margin: 0; color: var(--muted); max-width: 720px; font-size: clamp(15px, 1.8vw, 17px); }
+
+  /* ── Tabs ───────────────────────────────────────────────── */
+  .tabs {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin: 26px 0 18px;
+  }
+  .tab {
+    appearance: none; cursor: pointer;
+    border: 1px solid var(--line);
+    background: rgba(10, 26, 42, 0.7);
+    color: var(--muted);
+    font: inherit; font-size: 15px; font-weight: 600;
+    padding: 11px 18px;
+    border-radius: 999px;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+  .tab:hover { color: var(--text); border-color: var(--line-strong); }
+  .tab[aria-selected="true"] {
+    color: #04202c;
+    background: linear-gradient(135deg, var(--cyan-bright), var(--cyan));
+    border-color: transparent;
+  }
+  .tab .k { font-family: var(--mono); font-size: 12px; opacity: 0.75; margin-right: 6px; }
+
+  /* ── Panel layout ───────────────────────────────────────── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .panel-head h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.01em; }
+  .panel-head p { margin: 0 0 16px; color: var(--muted); }
+
+  .layout { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .card {
+    flex: 1 1 320px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    backdrop-filter: blur(8px);
+  }
+  .card.results { flex: 1.15 1 380px; }
+
+  /* ── Form fields ────────────────────────────────────────── */
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  .label { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .label .value { color: var(--cyan-bright); font-family: var(--mono); font-size: 14px; }
+  .hint { font-size: 12px; color: var(--dim); }
+  input[type="number"], select {
+    width: 100%;
+    background: rgba(6, 16, 27, 0.85);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 11px 12px;
+    font: inherit;
+    font-family: var(--mono);
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  input[type="number"]:focus, select:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+  }
+  select { font-family: var(--font); }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); height: 26px; }
+  .lev-row { display: flex; gap: 10px; align-items: center; }
+  .lev-row input[type="range"] { flex: 1; }
+  .lev-row input[type="number"] { width: 92px; flex: 0 0 auto; }
+
+  .segmented { display: flex; gap: 6px; }
+  .seg {
+    flex: 1; cursor: pointer;
+    border: 1px solid var(--line);
+    background: rgba(6, 16, 27, 0.7);
+    color: var(--muted);
+    font: inherit; font-weight: 700; font-size: 14px;
+    padding: 10px 8px; border-radius: 10px;
+    transition: all 0.15s ease;
+  }
+  .seg:hover { color: var(--text); border-color: var(--line-strong); }
+  .seg[aria-pressed="true"][data-tone="long"] { background: rgba(16, 185, 129, 0.18); color: var(--emerald-bright); border-color: rgba(52, 211, 153, 0.6); }
+  .seg[aria-pressed="true"][data-tone="short"] { background: rgba(248, 113, 113, 0.16); color: var(--red); border-color: rgba(248, 113, 113, 0.55); }
+  .seg[aria-pressed="true"][data-tone="neutral"] { background: rgba(34, 211, 238, 0.16); color: var(--cyan-bright); border-color: var(--cyan); }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; }
+  .quick button {
+    cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--muted);
+    font: inherit; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  }
+  .quick button:hover { color: var(--cyan-bright); border-color: var(--line-strong); }
+
+  /* ── Results ────────────────────────────────────────────── */
+  .tile-hero {
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    padding: 18px 18px 16px;
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.13), rgba(16, 185, 129, 0.07));
+    margin-bottom: 12px;
+  }
+  .tile-hero .tile-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--cyan); font-weight: 700; }
+  .tile-hero .tile-value {
+    display: block; margin-top: 4px;
+    font-family: var(--mono); font-weight: 700; letter-spacing: -0.01em;
+    font-size: clamp(30px, 5vw, 42px); line-height: 1.1; color: var(--text);
+  }
+  .pill {
+    display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px;
+    background: rgba(6, 16, 27, 0.7); border: 1px solid var(--line);
+    font-family: var(--mono); font-size: 12px; color: var(--cyan-bright);
+  }
+  .tiles { display: flex; flex-wrap: wrap; gap: 10px; }
+  .tile {
+    flex: 1 1 160px;
+    background: rgba(6, 16, 27, 0.6);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .tile .tile-label { display: block; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+  .tile .tile-value { display: block; margin-top: 4px; font-family: var(--mono); font-size: 19px; font-weight: 700; color: var(--text); }
+  .tile .tile-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--dim); }
+  .tile .pos { color: var(--emerald-bright); }
+  .tile .neg { color: var(--red); }
+
+  .risk {
+    margin-top: 12px; padding: 12px 14px; border-radius: 12px;
+    font-size: 14px; font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .risk .risk-title { display: block; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11.5px; margin-bottom: 2px; }
+  .risk-low { background: rgba(16, 185, 129, 0.10); border-color: rgba(52, 211, 153, 0.35); color: var(--emerald-bright); }
+  .risk-moderate { background: rgba(245, 158, 11, 0.10); border-color: rgba(245, 158, 11, 0.4); color: #fbbf24; }
+  .risk-high { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.55); color: #fcd34d; }
+  .risk-extreme { background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.55); color: #fca5a5; }
+  .risk-error { background: rgba(248, 113, 113, 0.10); border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
+
+  details.formula { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  details.formula summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 600; }
+  details.formula p { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+  details.formula code { font-family: var(--mono); color: var(--cyan-bright); }
+  details.formula ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+
+  /* ── Footer ─────────────────────────────────────────────── */
+  footer { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+  footer p { margin: 0 0 6px; }
+  footer a { color: var(--cyan); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  .footer-strong { color: var(--muted); font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 20px 14px 44px; }
+    .card { padding: 16px; flex-basis: 100%; }
+    .tab { padding: 10px 14px; font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="topline">
+      <span class="dot"></span>
+      <span>Open source · MIT</span><span class="sep">·</span>
+      <span>Runs 100% in your browser</span><span class="sep">·</span>
+      <span>No data leaves your device</span>
+    </div>
+    <h1>Crypto Futures <span>Risk Toolkit</span></h1>
+    <p class="lede">Three calculators every perpetual futures trader needs before pressing the button: where you get liquidated, what funding really costs, and how big the position should be.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Calculators">
+    <button class="tab" type="button" role="tab" id="tab-liquidation" aria-controls="panel-liquidation" aria-selected="true"><span class="k">01</span>Liquidation price</button>
+    <button class="tab" type="button" role="tab" id="tab-funding" aria-controls="panel-funding" aria-selected="false"><span class="k">02</span>Funding fee</button>
+    <button class="tab" type="button" role="tab" id="tab-size" aria-controls="panel-size" aria-selected="false"><span class="k">03</span>Position size</button>
+  </nav>
+
+  <!-- ───────────────────────── 01 · LIQUIDATION ───────────────────────── -->
+  <section class="panel active" id="panel-liquidation" role="tabpanel" aria-labelledby="tab-liquidation">
+    <div class="panel-head">
+      <h2>Liquidation Price Calculator</h2>
+      <p>Where a linear (USDT-margined) futures position gets closed out — and how far the market has to move to get there.</p>
+    </div>
+    <div class="layout">
+      <form class="card" id="liq-form" autocomplete="off" novalidate onsubmit="return false">
+        <div class="field">
+          <span class="label">Side</span>
+          <div class="segmented" role="group" aria-label="Position side">
+            <button type="button" class="seg" data-liq-side="long" data-tone="long" aria-pressed="true">Long</button>
+            <button type="button" class="seg" data-liq-side="short" data-tone="short" aria-pressed="false">Short</button>
+          </div>
+        </div>
+        <label class="field">
+          <span class="label">Entry price (USDT)</span>
+          <input id="liq-entry" type="number" inputmode="decimal" min="0" step="any" value="50000">
+        </label>
+        <div class="field">
+          <span class="label">Leverage <span class="value" id="liq-lev-display">10×</span></span>
+          <div class="lev-row">
+            <input id="liq-leverage" type="range" min="1" max="125" step="1" value="10" aria-label="Leverage slider">
+            <input id="liq-leverage-num" type="number" inputmode="numeric" min="1" max="125" step="1" value="10" aria-label="Leverage">
+          </div>
+        </div>
+        <label class="field">
+          <span class="label">Margin mode</span>
+          <select id="liq-mode">
+            <option value="isolated" selected>Isolated</option>
+            <option value="cross">Cross</option>
+          </select>
+          <span class="hint" id="liq-mode-hint">Isolated — only the margin below backs this position.</span>
+        </label>
+        <label class="field">
+          <span class="label" id="liq-margin-label">Position margin (USDT)</span>
+          <input id="liq-margin" type="number" inputmode="decimal" min="0" step="any" value="1000">
+        </label>
+        <label class="field">
+          <span class="label">Maintenance margin rate (%)</span>
+          <input id="liq-mmr" type="number" inputmode="decimal" min="0" max="99" step="0.01" value="0.4">
+          <span class="hint">Tier-1 rate — 0.4% is a common default on major venues.</span>
+        </label>
+      </form>
+
+      <div class="card results" aria-live="polite">
+        <div class="tile-hero">
+          <span class="tile-label">Estimated liquidation price</span>
+          <span class="tile-value" id="liq-out-price">—</span>
+          <span class="pill" id="liq-out-pill">LONG · 10× · ISOLATED</span>
+        </div>
+        <div class="tiles">
+          <div class="tile"><span class="tile-label">Distance to liquidation</span><span class="tile-value" id="liq-out-distance">—</span><span class="tile-sub" id="liq-out-distance-sub">adverse move from entry</span></div>
+          <div class="tile"><span class="tile-label">Notional size</span><span class="tile-value" id="liq-out-notional">—</span><span class="tile-sub" id="liq-out-qty">—</span></div>
+          <div class="tile"><span class="tile-label">Position margin</span><span class="tile-value" id="liq-out-margin">—</span><span class="tile-sub" id="liq-out-leverage-sub">—</span></div>
+          <div class="tile"><span class="tile-label">Maintenance margin</span><span class="tile-value" id="liq-out-mm">—</span><span class="tile-sub">at the liquidation price</span></div>
+        </div>
+        <div class="risk risk-low" id="liq-risk">
+          <span class="risk-title" id="liq-risk-title">Risk</span>
+          <span id="liq-risk-text">—</span>
+        </div>
+        <details class="formula">
+          <summary>Formula &amp; assumptions</summary>
+          <p>A position is liquidated when its equity equals its maintenance margin:</p>
+          <p><code>long: margin + qty × (mark − entry) = qty × mark × mmr</code><br>
+             <code>short: margin + qty × (entry − mark) = qty × mark × mmr</code></p>
+          <p>Solved for the mark price (isolated, <code>margin = qty × entry / leverage</code>):</p>
+          <p><code>long: entry × (1 − 1/leverage) / (1 − mmr)</code><br>
+             <code>short: entry × (1 + 1/leverage) / (1 + mmr)</code></p>
+          <p>Cross margin backs the position with the whole wallet balance. If that is the same as the position margin, isolated and cross give the same liquidation price — cross only differs when you hold extra collateral or several positions.</p>
+          <ul>
+            <li>Linear USDT-margined contract, one tier-1 maintenance-margin rate.</li>
+            <li>Fees, funding payments and mark-price differences are not included.</li>
+            <li>Exchange liquidation engines use tiered brackets — treat this as an estimate, not an order-level guarantee.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 02 · FUNDING ───────────────────────── -->
+  <section class="panel" id="panel-funding" role="tabpanel" aria-labelledby="tab-funding">
+    <div class="panel-head">
+      <h2>Funding Fee Calculator</h2>
+      <p>What a perpetual funding rate actually costs — per interval, per day, per month and per year.</p>
+    </div>
+    <div class="layout">
+      <form class="card" id="fund-form" autocomplete="off" novalidate onsubmit="return false">
+        <label class="field">
+          <span class="label">Position size (notional, USDT)</span>
+          <input id="fund-notional" type="number" inputmode="decimal" min="0" step="any" value="10000">
+        </label>
+        <label class="field">
+          <span class="label">Funding rate per interval (%)</span>
+          <input id="fund-rate" type="number" inputmode="decimal" step="0.0001" value="0.01">
+          <span class="hint">0.01% every 8 hours is the common default. Negative rate = shorts pay longs.</span>
+        </label>
+        <div class="field">
+          <span class="label">Funding interval</span>
+          <div class="quick" role="group" aria-label="Funding interval presets">
+            <button type="button" data-interval="1">1 hour</button>
+            <button type="button" data-interval="2">2 hours</button>
+            <button type="button" data-interval="8">8 hours</button>
+          </div>
+          <div class="lev-row">
+            <input id="fund-interval" type="number" inputmode="decimal" min="0.1" step="0.1" value="8" aria-label="Funding interval in hours">
+            <span class="hint">hours between payments</span>
+          </div>
+        </div>
+        <label class="field">
+          <span class="label">Holding period (days)</span>
+          <input id="fund-days" type="number" inputmode="decimal" min="0" step="1" value="7">
+        </label>
+        <div class="field">
+          <span class="label">Side</span>
+          <div class="segmented" role="group" aria-label="Position side">
+            <button type="button" class="seg" data-fund-side="long" data-tone="long" aria-pressed="true">Long</button>
+            <button type="button" class="seg" data-fund-side="short" data-tone="short" aria-pressed="false">Short</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="card results" aria-live="polite">
+        <div class="tile-hero">
+          <span class="tile-label">Annualized funding</span>
+          <span class="tile-value" id="fund-out-annual">—</span>
+          <span class="pill" id="fund-out-annual-sub">—</span>
+        </div>
+        <div class="tiles">
+          <div class="tile"><span class="tile-label">Per interval</span><span class="tile-value" id="fund-out-interval">—</span><span class="tile-sub" id="fund-out-interval-sub">—</span></div>
+          <div class="tile"><span class="tile-label">Per day</span><span class="tile-value" id="fund-out-day">—</span><span class="tile-sub" id="fund-out-day-sub">—</span></div>
+          <div class="tile"><span class="tile-label">Per month (30 days)</span><span class="tile-value" id="fund-out-month">—</span><span class="tile-sub" id="fund-out-month-sub">—</span></div>
+          <div class="tile"><span class="tile-label">Over the holding period</span><span class="tile-value" id="fund-out-hold">—</span><span class="tile-sub" id="fund-out-hold-sub">—</span></div>
+        </div>
+        <div class="risk risk-low" id="fund-sign">
+          <span class="risk-title">Sign</span>
+          <span id="fund-sign-text">Positive = you pay · negative = you receive.</span>
+        </div>
+        <details class="formula">
+          <summary>Formula &amp; assumptions</summary>
+          <p><code>payment = notional × funding rate</code> every funding interval.<br>
+             A positive rate means longs pay shorts; a negative rate means shorts pay longs.</p>
+          <ul>
+            <li>Rate is treated as constant over the whole period — real rates change every interval.</li>
+            <li>30-day month and 365-day year.</li>
+            <li>The payment is on notional (position size), not on margin.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 03 · POSITION SIZE ───────────────────────── -->
+  <section class="panel" id="panel-size" role="tabpanel" aria-labelledby="tab-size">
+    <div class="panel-head">
+      <h2>Position Size &amp; Risk Calculator</h2>
+      <p>Turn your account balance, risk percentage and stop-loss into an exact quantity, notional value and leverage.</p>
+    </div>
+    <div class="layout">
+      <form class="card" id="size-form" autocomplete="off" novalidate onsubmit="return false">
+        <label class="field">
+          <span class="label">Account balance (USDT)</span>
+          <input id="size-balance" type="number" inputmode="decimal" min="0" step="any" value="1000">
+        </label>
+        <label class="field">
+          <span class="label">Risk per trade (%)</span>
+          <input id="size-risk" type="number" inputmode="decimal" min="0" max="100" step="0.05" value="1">
+          <span class="hint">The share of the account you accept losing if the stop-loss is hit.</span>
+        </label>
+        <label class="field">
+          <span class="label">Entry price (USDT)</span>
+          <input id="size-entry" type="number" inputmode="decimal" min="0" step="any" value="50000">
+        </label>
+        <label class="field">
+          <span class="label">Stop-loss price (USDT)</span>
+          <input id="size-stop" type="number" inputmode="decimal" min="0" step="any" value="49000">
+          <span class="hint">Stop below entry = long · stop above entry = short.</span>
+        </label>
+      </form>
+
+      <div class="card results" aria-live="polite">
+        <div class="tile-hero">
+          <span class="tile-label">Position size</span>
+          <span class="tile-value" id="size-out-qty">—</span>
+          <span class="pill" id="size-out-pill">LONG · 2.00% stop</span>
+        </div>
+        <div class="tiles">
+          <div class="tile"><span class="tile-label">Notional value</span><span class="tile-value" id="size-out-notional">—</span><span class="tile-sub" id="size-out-notional-sub">—</span></div>
+          <div class="tile"><span class="tile-label">Max loss at stop</span><span class="tile-value" id="size-out-loss">—</span><span class="tile-sub" id="size-out-loss-sub">—</span></div>
+          <div class="tile"><span class="tile-label">Suggested leverage</span><span class="tile-value" id="size-out-lev">—</span><span class="tile-sub" id="size-out-lev-sub">—</span></div>
+          <div class="tile"><span class="tile-label">Stop distance</span><span class="tile-value" id="size-out-stop">—</span><span class="tile-sub" id="size-out-stop-sub">—</span></div>
+        </div>
+        <div class="risk risk-low" id="size-risk-box">
+          <span class="risk-title" id="size-risk-title">Check</span>
+          <span id="size-risk-text">—</span>
+        </div>
+        <details class="formula">
+          <summary>Formula &amp; assumptions</summary>
+          <p><code>risk amount = balance × risk %</code><br>
+             <code>quantity = risk amount / |entry − stop-loss|</code><br>
+             <code>notional = quantity × entry</code><br>
+             <code>leverage = notional / balance</code></p>
+          <ul>
+            <li>Direction is inferred: a stop below entry is a long, above entry is a short.</li>
+            <li>Fees, funding and slippage are not included — the real loss at the stop is slightly larger.</li>
+            <li>Suggested leverage is the minimum needed to hold the notional with this balance.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p class="footer-strong">Crypto Futures Risk Toolkit — open source under the MIT License.</p>
+    <p>Source code: <a href="https://github.com/hotand7-collab/crypto-futures-risk-toolkit">github.com/hotand7-collab/crypto-futures-risk-toolkit</a> · Web version: <a href="https://tridrift.com/tools/">tridrift.com/tools</a></p>
+    <p>Educational calculators only — not financial advice. Futures trading with leverage can lose your entire balance.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ───────────────────────── helpers ───────────────────────── */
+  function byId(id) { return document.getElementById(id); }
+
+  function readNum(id) {
+    var el = byId(id);
+    if (!el) return NaN;
+    var v = parseFloat(el.value);
+    return isFinite(v) ? v : NaN;
+  }
+
+  function fmtUsd(v, digits) {
+    if (!isFinite(v)) return '—';
+    if (digits === undefined) digits = Math.abs(v) >= 1 ? 2 : 4;
+    var s = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return (v < 0 ? '-$' : '$') + s;
+  }
+
+  function fmtSignedUsd(v) {
+    if (!isFinite(v)) return '—';
+    var digits = Math.abs(v) >= 1 ? 2 : 4;
+    var s = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    if (v > 0) return '+$' + s;
+    if (v < 0) return '-$' + s;
+    return '$0.00';
+  }
+
+  function fmtPct(v, digits, signed) {
+    if (!isFinite(v)) return '—';
+    if (digits === undefined) digits = 2;
+    var body = Math.abs(v).toFixed(digits) + '%';
+    if (v < 0) return '-' + body;
+    if (signed && v > 0) return '+' + body;
+    return body;
+  }
+
+  function fmtQty(v, digits) {
+    if (!isFinite(v)) return '—';
+    if (digits === undefined) digits = 6;
+    return v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
+
+  /* ───────────────────────── tabs ───────────────────────── */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+
+  function activate(name) {
+    tabs.forEach(function (t) {
+      var on = t.id === 'tab-' + name;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    panels.forEach(function (p) {
+      p.classList.toggle('active', p.id === 'panel-' + name);
+    });
+    if (history.replaceState) history.replaceState(null, '', '#' + name);
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      activate(t.id.replace('tab-', ''));
+    });
+  });
+
+  (function initTabFromHash() {
+    var h = (location.hash || '').replace('#', '');
+    if (h === 'funding' || h === 'size' || h === 'liquidation') activate(h);
+  })();
+
+  /* ───────────────────────── 01 · liquidation ───────────────────────── */
+  var liqState = { side: 'long' };
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-liq-side]'), function (btn) {
+    btn.addEventListener('click', function () {
+      liqState.side = btn.getAttribute('data-liq-side');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-liq-side]'), function (b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      renderLiquidation();
+    });
+  });
+
+  function syncLeverage(from) {
+    var range = byId('liq-leverage');
+    var box = byId('liq-leverage-num');
+    var display = byId('liq-lev-display');
+    var v = from === 'range' ? parseFloat(range.value) : parseFloat(box.value);
+    if (from === 'range') {
+      box.value = String(v);
+    } else if (isFinite(v) && v >= 1 && v <= 125) {
+      range.value = String(Math.round(v));
+    }
+    display.textContent = (isFinite(v) ? String(v) : '—') + '×';
+  }
+
+  byId('liq-leverage').addEventListener('input', function () { syncLeverage('range'); renderLiquidation(); });
+  byId('liq-leverage-num').addEventListener('input', function () { syncLeverage('num'); renderLiquidation(); });
+
+  byId('liq-mode').addEventListener('change', function () {
+    var cross = byId('liq-mode').value === 'cross';
+    byId('liq-margin-label').textContent = cross ? 'Cross wallet balance (USDT)' : 'Position margin (USDT)';
+    byId('liq-mode-hint').textContent = cross
+      ? 'Cross — your whole wallet balance backs this single position at the chosen leverage.'
+      : 'Isolated — only the margin below backs this position.';
+    renderLiquidation();
+  });
+
+  ['liq-entry', 'liq-margin', 'liq-mmr'].forEach(function (id) {
+    byId(id).addEventListener('input', renderLiquidation);
+  });
+
+  function calcLiquidation(side, entry, leverage, margin, mmr, mode) {
+    if (!(entry > 0)) return { error: 'Enter an entry price above 0.' };
+    if (!(leverage >= 1 && leverage <= 125)) return { error: 'Leverage must be between 1× and 125×.' };
+    if (!(margin > 0)) return { error: 'Enter a margin above 0.' };
+    if (!(mmr >= 0 && mmr < 1)) return { error: 'Maintenance margin rate must be between 0% and 99%.' };
+
+    var notional = margin * leverage;
+    var quantity = notional / entry;
+    var isoLong = entry * (1 - 1 / leverage) / (1 - mmr);
+    var isoShort = entry * (1 + 1 / leverage) / (1 + mmr);
+    var crossLong = (entry * quantity - margin) / (quantity * (1 - mmr));
+    var crossShort = (entry * quantity + margin) / (quantity * (1 + mmr));
+
+    var price, distance;
+    if (side === 'long') {
+      price = Math.max(0, mode === 'cross' ? crossLong : isoLong);
+      distance = (entry - price) / entry * 100;
+    } else {
+      price = mode === 'cross' ? crossShort : isoShort;
+      distance = (price - entry) / entry * 100;
+    }
+    return {
+      price: price,
+      distance: distance,
+      notional: notional,
+      quantity: quantity,
+      maintenance: price * quantity * mmr
+    };
+  }
+
+  function riskClass(distance) {
+    if (distance < 1) return 'extreme';
+    if (distance < 3) return 'high';
+    if (distance < 8) return 'moderate';
+    return 'low';
+  }
+
+  function renderLiquidation() {
+    var entry = readNum('liq-entry');
+    var leverage = readNum('liq-leverage-num');
+    var margin = readNum('liq-margin');
+    var mmrPct = readNum('liq-mmr');
+    var mode = byId('liq-mode').value;
+    var side = liqState.side;
+
+    var pill = byId('liq-out-pill');
+    pill.textContent = side.toUpperCase() + ' · ' + (isFinite(leverage) ? leverage : '—') + '× · ' + mode.toUpperCase();
+
+    var r = calcLiquidation(side, entry, leverage, margin, mmrPct / 100, mode);
+    var riskBox = byId('liq-risk');
+    var riskTitle = byId('liq-risk-title');
+    var riskText = byId('liq-risk-text');
+
+    if (r.error) {
+      byId('liq-out-price').textContent = '—';
+      byId('liq-out-distance').textContent = '—';
+      byId('liq-out-notional').textContent = '—';
+      byId('liq-out-qty').textContent = '—';
+      byId('liq-out-margin').textContent = '—';
+      byId('liq-out-leverage-sub').textContent = '—';
+      byId('liq-out-mm').textContent = '—';
+      riskBox.className = 'risk risk-error';
+      riskTitle.textContent = 'Check your inputs';
+      riskText.textContent = r.error;
+      return;
+    }
+
+    byId('liq-out-price').textContent = fmtUsd(r.price);
+    byId('liq-out-distance').textContent = fmtPct(r.distance);
+    byId('liq-out-distance-sub').textContent = side === 'long' ? 'fall from entry to liquidation' : 'rise from entry to liquidation';
+    byId('liq-out-notional').textContent = fmtUsd(r.notional);
+    byId('liq-out-qty').textContent = fmtQty(r.quantity) + ' units';
+    byId('liq-out-margin').textContent = fmtUsd(margin);
+    byId('liq-out-leverage-sub').textContent = 'at ' + leverage + '× leverage';
+    byId('liq-out-mm').textContent = fmtUsd(r.maintenance);
+
+    var level = riskClass(r.distance);
+    var titles = { extreme: 'Extreme risk', high: 'High risk', moderate: 'Moderate risk', low: 'Low risk' };
+    riskBox.className = 'risk risk-' + level;
+    riskTitle.textContent = titles[level];
+    if (r.price === 0) {
+      riskText.textContent = 'At 1× a long has no price liquidation — the position can only be closed by fees or funding.';
+    } else {
+      riskText.textContent = 'A ' + fmtPct(r.distance) + ' move against this position would liquidate it.';
+    }
+  }
+
+  /* ───────────────────────── 02 · funding ───────────────────────── */
+  var fundState = { side: 'long' };
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fund-side]'), function (btn) {
+    btn.addEventListener('click', function () {
+      fundState.side = btn.getAttribute('data-fund-side');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-fund-side]'), function (b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      renderFunding();
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-interval]'), function (btn) {
+    btn.addEventListener('click', function () {
+      byId('fund-interval').value = btn.getAttribute('data-interval');
+      renderFunding();
+    });
+  });
+
+  ['fund-notional', 'fund-rate', 'fund-interval', 'fund-days'].forEach(function (id) {
+    byId(id).addEventListener('input', renderFunding);
+  });
+
+  function calcFunding(notional, ratePct, intervalHours, days, side) {
+    if (!(notional > 0)) return { error: 'Enter a position size above 0.' };
+    if (!isFinite(ratePct)) return { error: 'Enter a funding rate.' };
+    if (!(intervalHours > 0)) return { error: 'Funding interval must be above 0 hours.' };
+    if (!(days >= 0)) return { error: 'Holding period cannot be negative.' };
+
+    var intervalsPerDay = 24 / intervalHours;
+    var sign = side === 'long' ? 1 : -1;
+    var perInterval = sign * notional * (ratePct / 100);
+    var perDay = perInterval * intervalsPerDay;
+    return {
+      perInterval: perInterval,
+      perDay: perDay,
+      perMonth: perDay * 30,
+      holding: perDay * days,
+      holdingPct: perDay * days / notional * 100,
+      annual: perDay * 365,
+      annualPct: perDay * 365 / notional * 100,
+      intervalsPerDay: intervalsPerDay,
+      days: days
+    };
+  }
+
+  function toneClass(v) {
+    if (v > 0) return 'neg';
+    if (v < 0) return 'pos';
+    return '';
+  }
+
+  function setSigned(elId, v) {
+    var el = byId(elId);
+    el.textContent = fmtSignedUsd(v);
+    el.className = 'tile-value ' + toneClass(v);
+  }
+
+  function renderFunding() {
+    var notional = readNum('fund-notional');
+    var ratePct = readNum('fund-rate');
+    var interval = readNum('fund-interval');
+    var days = readNum('fund-days');
+    var side = fundState.side;
+    var signBox = byId('fund-sign');
+
+    var r = calcFunding(notional, ratePct, interval, days, side);
+
+    if (r.error) {
+      byId('fund-out-annual').textContent = '—';
+      byId('fund-out-annual-sub').textContent = '—';
+      ['fund-out-interval', 'fund-out-day', 'fund-out-month', 'fund-out-hold'].forEach(function (id) { byId(id).textContent = '—'; });
+      ['fund-out-interval-sub', 'fund-out-day-sub', 'fund-out-month-sub', 'fund-out-hold-sub'].forEach(function (id) { byId(id).textContent = '—'; });
+      signBox.className = 'risk risk-error';
+      byId('fund-sign-text').textContent = r.error;
+      return;
+    }
+
+    var annualEl = byId('fund-out-annual');
+    annualEl.textContent = fmtSignedUsd(r.annual);
+    annualEl.className = 'tile-value ' + toneClass(r.annual);
+    byId('fund-out-annual-sub').textContent = fmtPct(r.annualPct, 2, true) + ' of notional per year';
+
+    setSigned('fund-out-interval', r.perInterval);
+    byId('fund-out-interval-sub').textContent = 'every ' + interval + 'h · ' + r.intervalsPerDay.toFixed(r.intervalsPerDay % 1 === 0 ? 0 : 2) + '× per day';
+
+    setSigned('fund-out-day', r.perDay);
+    byId('fund-out-day-sub').textContent = fmtPct(r.perDay / notional * 100, 3, true) + ' of notional per day';
+
+    setSigned('fund-out-month', r.perMonth);
+    byId('fund-out-month-sub').textContent = fmtPct(r.perMonth / notional * 100, 2, true) + ' of notional per month';
+
+    setSigned('fund-out-hold', r.holding);
+    byId('fund-out-hold-sub').textContent = days + ' days · ' + fmtPct(r.holdingPct, 3, true) + ' of notional';
+
+    var paying = r.perDay > 0;
+    var flat = r.perDay === 0;
+    signBox.className = 'risk ' + (flat ? 'risk-low' : paying ? 'risk-moderate' : 'risk-low');
+    byId('fund-sign-text').textContent = flat
+      ? 'Zero funding — no cash flow at this rate.'
+      : paying
+        ? 'At this rate a ' + side + ' position PAYS funding ' + fmtSignedUsd(r.perDay) + ' per day (' + fmtSignedUsd(r.annual) + ' per year per ' + fmtUsd(notional) + ' of notional).'
+        : 'At this rate a ' + side + ' position RECEIVES funding ' + fmtSignedUsd(-r.perDay) + ' per day (' + fmtSignedUsd(-r.annual) + ' per year per ' + fmtUsd(notional) + ' of notional).';
+  }
+
+  /* ───────────────────────── 03 · position size ───────────────────────── */
+  ['size-balance', 'size-risk', 'size-entry', 'size-stop'].forEach(function (id) {
+    byId(id).addEventListener('input', renderPositionSize);
+  });
+
+  function calcPositionSize(balance, riskPct, entry, stop) {
+    if (!(balance > 0)) return { error: 'Enter an account balance above 0.' };
+    if (!(riskPct > 0 && riskPct <= 100)) return { error: 'Risk per trade must be between 0% and 100%.' };
+    if (!(entry > 0)) return { error: 'Enter an entry price above 0.' };
+    if (!(stop > 0)) return { error: 'Enter a stop-loss price above 0.' };
+    if (stop === entry) return { error: 'Stop-loss price must differ from the entry price.' };
+
+    var direction = stop < entry ? 'long' : 'short';
+    var riskAmount = balance * riskPct / 100;
+    var stopDistance = Math.abs(entry - stop);
+    var quantity = riskAmount / stopDistance;
+    var notional = quantity * entry;
+    return {
+      direction: direction,
+      riskAmount: riskAmount,
+      stopDistance: stopDistance,
+      stopDistancePct: stopDistance / entry * 100,
+      quantity: quantity,
+      notional: notional,
+      maxLoss: quantity * stopDistance,
+      leverage: notional / balance
+    };
+  }
+
+  function renderPositionSize() {
+    var balance = readNum('size-balance');
+    var riskPct = readNum('size-risk');
+    var entry = readNum('size-entry');
+    var stop = readNum('size-stop');
+
+    var r = calcPositionSize(balance, riskPct, entry, stop);
+    var box = byId('size-risk-box');
+    var title = byId('size-risk-title');
+    var text = byId('size-risk-text');
+
+    if (r.error) {
+      byId('size-out-qty').textContent = '—';
+      byId('size-out-pill').textContent = '—';
+      ['size-out-notional', 'size-out-loss', 'size-out-lev', 'size-out-stop'].forEach(function (id) { byId(id).textContent = '—'; });
+      ['size-out-notional-sub', 'size-out-loss-sub', 'size-out-lev-sub', 'size-out-stop-sub'].forEach(function (id) { byId(id).textContent = '—'; });
+      box.className = 'risk risk-error';
+      title.textContent = 'Check your inputs';
+      text.textContent = r.error;
+      return;
+    }
+
+    byId('size-out-qty').textContent = fmtQty(r.quantity) + ' units';
+    byId('size-out-pill').textContent = r.direction.toUpperCase() + ' · ' + fmtPct(r.stopDistancePct) + ' STOP';
+
+    byId('size-out-notional').textContent = fmtUsd(r.notional);
+    byId('size-out-notional-sub').textContent = 'entry ' + fmtUsd(entry);
+
+    byId('size-out-loss').textContent = fmtUsd(r.maxLoss);
+    byId('size-out-loss-sub').textContent = fmtPct(riskPct) + ' of ' + fmtUsd(balance);
+
+    byId('size-out-lev').textContent = r.leverage.toFixed(2) + '×';
+    if (r.leverage > 125) {
+      byId('size-out-lev-sub').textContent = 'above the 125× exchange maximum';
+    } else if (r.leverage <= 1) {
+      byId('size-out-lev-sub').textContent = '≤ 1× — no leverage needed';
+    } else {
+      byId('size-out-lev-sub').textContent = 'minimum leverage for this notional';
+    }
+
+    byId('size-out-stop').textContent = fmtPct(r.stopDistancePct);
+    byId('size-out-stop-sub').textContent = fmtUsd(r.stopDistance) + ' per unit';
+
+    if (r.leverage > 125) {
+      box.className = 'risk risk-extreme';
+      title.textContent = 'Leverage too high';
+      text.textContent = 'This position needs ' + r.leverage.toFixed(1) + '× leverage — above the 125× exchange maximum. Widen the stop-loss or lower the risk percentage.';
+    } else if (r.leverage > 20) {
+      box.className = 'risk risk-moderate';
+      title.textContent = 'High leverage';
+      text.textContent = 'A ' + fmtPct(r.stopDistancePct) + ' stop on ' + fmtUsd(r.notional) + ' notional needs ' + r.leverage.toFixed(1) + '× leverage. A small adverse wick can hit the stop before the move develops.';
+    } else {
+      box.className = 'risk risk-low';
+      title.textContent = 'Sized';
+      text.textContent = 'If the stop is hit at ' + fmtUsd(stop) + ' you lose ' + fmtUsd(r.maxLoss) + ' (' + fmtPct(riskPct) + ' of the account). Fees, funding and slippage come on top.';
+    }
+  }
+
+  /* ───────────────────────── first render ───────────────────────── */
+  renderLiquidation();
+  renderFunding();
+  renderPositionSize();
+})();
+</script>
+</body>
+</html>

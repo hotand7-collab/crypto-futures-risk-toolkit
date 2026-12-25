@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crypto-futures-risk-toolkit"
+version = "1.0.0"
+description = "Zero-dependency calculators for crypto futures liquidation price, funding fees and risk-based position size — Python library, CLI and single-file browser UI."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Tridrift", email = "support@tridrift.com" }]
+keywords = ["crypto", "futures", "perpetual", "liquidation", "funding", "position-sizing", "risk", "calculator", "trading"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+
+[project.urls]
+Homepage = "https://tridrift.com/tools/"
+Repository = "https://github.com/hotand7-collab/crypto-futures-risk-toolkit"
+Issues = "https://github.com/hotand7-collab/crypto-futures-risk-toolkit/issues"
+
+[project.scripts]
+risk-toolkit = "risk_toolkit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+risk_toolkit = ["py.typed"]
