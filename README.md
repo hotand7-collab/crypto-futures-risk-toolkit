@@ -14,6 +14,8 @@
 A pure Python library + CLI, and a single-file browser UI that runs offline.
 No API keys, no network calls, no telemetry.
 
+Maintained by the team behind **[Tridrift](https://tridrift.com)** — a 24/7 automated crypto futures trading bot operated by [Gomini Labs](https://gominilabs.com). The hosted version of these three calculators lives at **[tridrift.com/tools/](https://tridrift.com/tools/)**.
+
 <img src="docs/web-preview-liquidation.png" alt="Liquidation price calculator in the single-file browser UI" width="820">
 
 </div>
